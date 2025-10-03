@@ -22,8 +22,8 @@ def parse_published_time(entry):
     if hasattr(entry, 'published_parsed') and entry.published_parsed:
         # feedparser already parsed it
         try:
-            # Convert feedparser's time struct to datetime
-            return datetime.datetime(*entry.published_parsed[:6])
+            # Convert feedparser's time struct to datetime and assume UTC for consistency
+            return datetime.datetime(*entry.published_parsed[:6], tzinfo=datetime.timezone.utc)
         except (TypeError, ValueError):
             pass # Fall through to dateutil parsing
 
@@ -52,7 +52,7 @@ def test_parse_published_time_with_parsed_struct():
     # Create a time.struct_time tuple (tm_year, tm_mon, tm_mday, tm_hour, tm_min, tm_sec, tm_wday, tm_yday, tm_isdst)
     parsed_time_struct = time.struct_time((2024, 4, 20, 10, 30, 0, 5, 111, 0))
     entry.published_parsed = parsed_time_struct
-    expected_datetime = datetime.datetime(2024, 4, 20, 10, 30, 0)
+    expected_datetime = datetime.datetime(2024, 4, 20, 10, 30, 0, tzinfo=datetime.timezone.utc)
     assert parse_published_time(entry) == expected_datetime
 
 # To make pytest discover this file, it needs to conform to naming conventions (test_*.py or *_test.py)

@@ -27,8 +27,8 @@ def parse_published_time(entry):
     if hasattr(entry, 'published_parsed') and entry.published_parsed:
         # feedparser already parsed it
         try:
-            # Convert feedparser's time struct to datetime
-            return datetime.datetime(*entry.published_parsed[:6])
+            # Convert feedparser's time struct to datetime and assume UTC so timezone info is retained.
+            return datetime.datetime(*entry.published_parsed[:6], tzinfo=timezone.utc)
         except (TypeError, ValueError):
             pass # Fall through to dateutil parsing
     
@@ -38,7 +38,13 @@ def parse_published_time(entry):
         if hasattr(entry, field):
             try:
                 # Use dateutil.parser for robust parsing of various formats
-                return date_parser.parse(getattr(entry, field))
+                parsed_dt = date_parser.parse(getattr(entry, field))
+                # Ensure we always return a timezone-aware datetime so clients interpret the
+                # timestamp consistently regardless of their local timezone. If the parsed
+                # value lacks timezone info, assume UTC which matches feedparser's default.
+                if parsed_dt.tzinfo is None:
+                    parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+                return parsed_dt
             except (ValueError, TypeError, OverflowError):
                 # Ignore parsing errors for this field and try the next
                 continue

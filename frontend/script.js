@@ -26,7 +26,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function formatDate(isoString) {
         if (!isoString) return 'No date';
         try {
-            const date = new Date(isoString);
+            // If the timestamp from the server is "naive" (lacks a timezone specifier),
+            // browsers may interpret it as local time. We append 'Z' to clarify it's UTC.
+            let processedIsoString = isoString;
+            const tIndex = isoString.indexOf('T');
+            if (tIndex > -1) {
+                const timePart = isoString.substring(tIndex);
+                if (!timePart.includes('Z') && !timePart.includes('+') && !timePart.includes('-')) {
+                    processedIsoString += 'Z';
+                }
+            }
+
+            const date = new Date(processedIsoString);
             const now = new Date();
             const diffSeconds = Math.round((now - date) / 1000);
             const diffMinutes = Math.round(diffSeconds / 60);

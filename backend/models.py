@@ -60,7 +60,7 @@ class Feed(db.Model):
             'tab_id': self.tab_id,
             'name': self.name,
             'url': self.url,
-            'last_updated_time': self.last_updated_time.isoformat() if self.last_updated_time else None,
+            'last_updated_time': _ensure_timezone(self.last_updated_time).isoformat() if self.last_updated_time else None,
             'unread_count': unread_count
         }
 
@@ -90,8 +90,17 @@ class FeedItem(db.Model):
             'feed_id': self.feed_id,
             'title': self.title,
             'link': self.link,
-            'published_time': self.published_time.isoformat() if self.published_time else None,
-            'fetched_time': self.fetched_time.isoformat(),
+            'published_time': _ensure_timezone(self.published_time).isoformat() if self.published_time else None,
+            'fetched_time': _ensure_timezone(self.fetched_time).isoformat(),
             'is_read': self.is_read,
             'guid': self.guid
         }
+
+
+def _ensure_timezone(dt: datetime.datetime | None) -> datetime.datetime | None:
+    """Return a timezone-aware datetime assuming UTC when timezone info is missing."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt

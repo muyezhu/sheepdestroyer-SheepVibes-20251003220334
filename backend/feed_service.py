@@ -27,8 +27,7 @@ def parse_published_time(entry):
     if hasattr(entry, 'published_parsed') and entry.published_parsed:
         # feedparser already parsed it
         try:
-            # Convert feedparser's time struct to datetime
-            return datetime.datetime(*entry.published_parsed[:6])
+            return _ensure_timezone(datetime.datetime(*entry.published_parsed[:6]))
         except (TypeError, ValueError):
             pass # Fall through to dateutil parsing
     
@@ -38,7 +37,7 @@ def parse_published_time(entry):
         if hasattr(entry, field):
             try:
                 # Use dateutil.parser for robust parsing of various formats
-                return date_parser.parse(getattr(entry, field))
+                return _ensure_timezone(date_parser.parse(getattr(entry, field)))
             except (ValueError, TypeError, OverflowError):
                 # Ignore parsing errors for this field and try the next
                 continue
@@ -236,3 +235,11 @@ def update_all_feeds():
             
     logger.info(f"Finished updating all feeds. Processed: {total_feeds_processed}, New Items: {total_new_items}")
     return total_feeds_processed, total_new_items
+
+def _ensure_timezone(dt: datetime.datetime | None) -> datetime.datetime | None:
+    """Return a timezone-aware datetime assuming UTC when timezone info is missing."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
